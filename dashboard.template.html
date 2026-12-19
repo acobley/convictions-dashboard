@@ -685,6 +685,9 @@ function drawLines(natRows) {
   chips.innerHTML = picked.map(([n, slot]) => `<span class="chip"><span class="dot" style="background:${lineColor(slot)}"></span>${esc(NATS[n])}` +
     `${byN.has(n) ? '' : ' <span class="sup">(hidden)</span>'}<button data-n="${n}" title="Remove">×</button></span>`).join('');
   chips.querySelectorAll('button').forEach(b => b.onclick = () => toggleLine(+b.dataset.n));
+  if (state.lines.has(UK) && byN.has(UK)) chips.insertAdjacentHTML('beforeend',
+    `<span class="hint" style="margin-left:4px"><svg width="22" height="8" style="vertical-align:0"><line x1="0" y1="4" x2="22" y2="4" stroke="${c.ink2}" stroke-width="2" stroke-dasharray="5 3"/></svg> All other nationalities ` +
+    `<svg width="22" height="8" style="vertical-align:0;margin-left:8px"><line x1="0" y1="4" x2="22" y2="4" stroke="${c.muted}" stroke-width="2" stroke-dasharray="2 3"/></svg> without Unknown</span>`);
   const series = picked.filter(([n]) => byN.has(n)).map(([n, slot]) => {
     const r = byN.get(n), base = r.years[0];
     // a log axis cannot show 0, so those years are left as gaps
@@ -694,6 +697,23 @@ function drawLines(natRows) {
       symbol: 'circle', symbolSize: 8, emphasis: { focus: 'series' },
       endLabel: { show: picked.length <= 4, color: c.ink2, fontSize: 11, formatter: p => p.seriesName } };
   });
+  // With the UK ticked, compare it with everyone else: two aggregate lines, drawn
+  // dashed in neutral inks so they never take a nationality's colour slot
+  if (state.lines.has(UK) && byN.has(UK)) {
+    const others = natRows.filter(r => r.n !== UK);
+    const agg = (rows, name, type, color) => {
+      const raw = Y.map((_, y) => rows.reduce((a, r) => a + r.years[y], 0));
+      const sups = Y.map((_, y) => rows.reduce((a, r) => a + r.sups[y], 0));
+      const base = raw[0];
+      return { name, type: 'line', raw, sups, agg: true,
+        data: raw.map(v => idx ? (base > 0 ? 100 * v / base : null) : log && v <= 0 ? null : v),
+        lineStyle: { width: 2, type, color }, itemStyle: { color, borderColor: c.surface, borderWidth: 2 },
+        symbol: 'circle', symbolSize: 7, emphasis: { focus: 'series' },
+        endLabel: { show: picked.length <= 2, color: c.ink2, fontSize: 11, formatter: p => p.seriesName } };
+    };
+    series.push(agg(others, 'All other nationalities', 'dashed', c.ink2));
+    series.push(agg(others.filter(r => r.n !== UNKNOWN), 'All other nationalities without Unknown', 'dotted', c.muted));
+  }
   if (!series.length) {
     el.setOption({ title: { text: 'Tick nationalities in the table below, or add one above, to draw them here', left: 'center', top: 'middle',
       textStyle: { color: c.muted, fontSize: 13, fontWeight: 400 } }, series: [] }, { notMerge: true });
@@ -701,7 +721,7 @@ function drawLines(natRows) {
   }
   el.setOption({
     animation: false,
-    grid: { left: 8, right: picked.length <= 4 ? 120 : 24, top: 16, bottom: 8, containLabel: true },
+    grid: { left: 8, right: series.some(sr => sr.endLabel.show) ? (series.some(sr => sr.agg && sr.endLabel.show) ? 250 : 120) : 24, top: 16, bottom: 8, containLabel: true },
     tooltip: { ...tip(c), trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: c.axis } },
       formatter: ps => {
         const y = ps[0].dataIndex;
