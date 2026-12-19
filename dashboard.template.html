@@ -725,12 +725,18 @@ function drawLines(natRows) {
     tooltip: { ...tip(c), trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: c.axis } },
       formatter: ps => {
         const y = ps[0].dataIndex;
+        // share of the overall figure: the published total for this year and offence scope,
+        // all nationalities (UK, foreign, Unknown and Other), whatever is hidden
+        const pub = publishedTotal(y);
+        const overall = pub != null ? pub : NATS.reduce((a, _, n) => a + natYear(n, y)[0], 0);
+        const ofAll = v => overall > 0 ? ` <span style="color:${c.muted}">· ${pf.format(v / overall)}</span>` : '';
         let h = `<div style="font-weight:600;margin-bottom:4px">${Y[y]} · ${esc(scopeLabel())}</div>`;
         for (const p of [...ps].sort((a, b) => (b.value ?? -1) - (a.value ?? -1))) {
           const sr = series[p.seriesIndex];
-          h += `<div>${p.marker}${esc(p.seriesName)}: <b>${fmt(sr.raw[y])}</b>` +
+          h += `<div>${p.marker}${esc(p.seriesName)}: <b>${fmt(sr.raw[y])}</b>${ofAll(sr.raw[y])}` +
             (idx ? ` <span style="color:${c.muted}">${p.value == null ? 'no ' + Y[0] + ' figure' : 'index ' + Math.round(p.value)}</span>` : '') + supNote(sr.sups[y]) + '</div>';
         }
+        h += `<div style="color:${c.muted};margin-top:4px">% = share of all ${fmt(overall)} occasions in ${Y[y]}${pub != null ? ' (published total)' : ''}</div>`;
         return h;
       } },
     xAxis: { type: 'category', data: Y.map(String), boundaryGap: false, axisTick: { show: false },
