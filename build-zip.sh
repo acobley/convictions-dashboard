@@ -7,6 +7,6 @@ rm -f DataAnalyzer.zip
 cd ..
 zip -r -X "DataAnalyzer/DataAnalyzer.zip" \
   DataAnalyzer/dashboard.html DataAnalyzer/dashboard.template.html DataAnalyzer/analyze.py \
-  DataAnalyzer/build-zip.sh DataAnalyzer/README.md DataAnalyzer/lib DataAnalyzer/data \
+  DataAnalyzer/build-zip.sh DataAnalyzer/README.md DataAnalyzer/lib DataAnalyzer/data DataAnalyzer/tools \
   -x '*/__pycache__/*' '*.DS_Store'
 echo "== Wrote DataAnalyzer/DataAnalyzer.zip"

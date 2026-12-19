@@ -105,6 +105,8 @@ def parse_table(rows):
         vals = [num(raw[i]) for i in keep]
         if any(v is None for v in vals):
             continue
+        if not any(x.strip() for x in r[1:]):
+            continue                      # rows with no figures, e.g. a "Source: ..." line
         if TOTAL_LABEL.match(name):
             total = vals
         else:

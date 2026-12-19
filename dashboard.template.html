@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Convictions by Nationality</title>
 <script src="lib/echarts.min.js"></script>
+<script src="lib/world.js"></script>
 <style>
 :root {
   color-scheme: light;
@@ -72,6 +73,7 @@ label.chk.master { color: var(--ink); font-weight: 600; }
 #cTrend { height: 340px; }
 #cHeat { height: 620px; }
 #cLines { height: 340px; }
+#cMap { height: 480px; border-radius: 8px; background: var(--bar-track); }
 .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
 .picker input[list] { font: inherit; font-size: 12.5px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--page); color: var(--ink); width: 190px; }
 .chip .dot { margin-right: 5px; }
@@ -167,6 +169,11 @@ footer a { color: inherit; }
     <section class="card"><div class="cardhead"><h2 id="grpTitle">Offence groups</h2><span class="hint">click a bar to filter</span></div>
       <div id="cGroups" class="hbar" role="img" aria-label="Conviction occasions by offence group"></div></section>
   </div>
+
+  <section class="card" style="margin-top:14px"><div class="cardhead"><h2 id="mapTitle">Map of nationalities</h2>
+    <span class="hint"><label class="chk"><input type="checkbox" id="mapUK" checked> Include United Kingdom</label> · circle size = conviction occasions · scroll to zoom, drag to pan · click a country to filter</span></div>
+    <div class="cardhead" style="margin:-4px 0 6px"><div class="legend" id="mapLegend"></div><span class="hint" id="mapHint"></span></div>
+    <div id="cMap" role="img" aria-label="Map of conviction occasions by nationality"></div></section>
 
   <section class="card" style="margin-top:14px"><div class="cardhead"><h2 id="offTitle">Offences</h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="hint" id="offHint"></span>
       <div class="seg" id="offAll" role="group" aria-label="How many offences"><button data-a="0" aria-pressed="true">Top 20</button><button data-a="1">All</button></div></div></div>
@@ -264,6 +271,7 @@ const state = {
   hideUK: false, hideUnk: false,
   natChartUK: true,           // show the UK in the nationalities bar chart
   offAll: false,
+  mapUK: true,                // show the UK's circle on the map
   lines: new Map(),           // nationality -> colour slot (0-7) for the line graph; colour stays with the nationality
   lineScale: 'count',
   linesInit: false,              // Offences chart: every offence instead of the top 20
@@ -309,7 +317,7 @@ document.getElementById('meta').textContent =
   `Police National Computer · England and Wales · ${Y[0]}–${Y[NY - 1]} · ${NATS.length} nationalities · ${NG} offence groups`;
 document.getElementById('footer').innerHTML =
   `Source: ${esc(DATA.source)} (Ministry of Justice). Built ${new Date(DATA.generated * 1000).toLocaleString()} by analyze.py. ` +
-  `Charts by <a href="https://echarts.apache.org" target="_blank" rel="noopener">Apache ECharts</a> (Apache License 2.0), included in this page.`;
+  `Charts and map outlines by <a href="https://echarts.apache.org" target="_blank" rel="noopener">Apache ECharts</a> (Apache License 2.0), included in this page.`;
 document.getElementById('notesBody').innerHTML =
   DATA.notes.map(p => `<p>${esc(p)}</p>`).join('') +
   (DATA.tableNotes.length ? '<h3>Table notes</h3>' + DATA.tableNotes.map(p => `<p>${esc(p)}</p>`).join('') : '') +
@@ -324,6 +332,7 @@ yearsEl.onclick = e => { const b = e.target.closest('button'); if (!b) return; s
 document.getElementById('supp').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.supp = b.dataset.s; refresh(); };
 document.getElementById('trendBy').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.trendBy = b.dataset.v; state.trendOff.clear(); refresh(); };
 document.getElementById('hideUK').onchange = e => { state.hideUK = e.target.checked; if (state.hideUK && state.nat === UK) state.nat = null; refresh(); };
+document.getElementById('mapUK').onchange = e => { state.mapUK = e.target.checked; refresh(); };
 document.getElementById('offAll').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.offAll = b.dataset.a === '1'; refresh(); };
 document.getElementById('natUK').onchange = e => { state.natChartUK = e.target.checked; refresh(); };
 document.getElementById('hideUnk').onchange = e => { state.hideUnk = e.target.checked; if (state.hideUnk && (state.nat === UNKNOWN || state.nat === OTHER)) state.nat = null; refresh(); };
@@ -472,6 +481,96 @@ function drawGroups() {
   rows.sort((a, b) => b.value - a.value);
   document.getElementById('grpTitle').textContent = `Offence groups · ${state.nat != null ? NATS[state.nat] : 'all nationalities shown'} · ${yearLabel()}`;
   hbar('cGroups', rows, { onClick: r => setGroup(r.key) });
+}
+
+// ------------------------------------------------------------------ map ---
+// One circle per nationality at its country's centre, sized by conviction
+// occasions (area, not radius), for the years, offence scope, [c] setting and
+// hide switches in use. The outlines are built into the page (lib/world.js),
+// so the map works offline. Unknown and Other have no place on a map.
+const MAP_ALIAS = {
+  'Antigua and Barbuda': 'Antigua and Barb.', 'Bosnia and Herzegovina': 'Bosnia and Herz.',
+  'Central African Republic': 'Central African Rep.', 'Czech Republic': 'Czech Rep.',
+  'Côte d’Ivoire': "Côte d'Ivoire", "Cote d'Ivoire": "Côte d'Ivoire", 'Democratic Republic of the Congo': 'Dem. Rep. Congo',
+  'Dominican Republic': 'Dominican Rep.', 'Equatorial Guinea': 'Eq. Guinea', 'Laos': 'Lao PDR',
+  'North Korea': 'Dem. Rep. Korea', 'South Korea': 'Korea', 'Republic of the Congo': 'Congo',
+  'Saint Vincent and the Grenadines': 'St. Vin. and Gren.', 'Solomon Islands': 'Solomon Is.',
+  'South Sudan': 'S. Sudan', 'São Tomé and Príncipe': 'São Tomé and Principe', 'United States of America': 'United States',
+  'North Macedonia': 'Macedonia', 'Eswatini': 'Swaziland', 'Cabo Verde': 'Cape Verde', 'Brunei Darussalam': 'Brunei',
+};
+// places too small for the outline map, or not drawn on it: [lon, lat]
+const MAP_POINTS = {
+  'Kosovo': [20.9, 42.6], 'Maldives': [73.5, 3.2], 'Marshall Islands': [171.2, 7.1], 'Monaco': [7.42, 43.74],
+  'San Marino': [12.45, 43.94], 'Saint Kitts and Nevis': [-62.75, 17.3], 'Taiwan': [121.0, 23.7], 'Hong Kong': [114.17, 22.32],
+  'Gibraltar': [-5.35, 36.14], 'Bahrain': [50.55, 26.07], 'Singapore': [103.82, 1.35], 'Malta': [14.4, 35.9],
+  'Tuvalu': [179.2, -8.5], 'Nauru': [166.93, -0.52], 'Andorra': [1.52, 42.51], 'Liechtenstein': [9.55, 47.16],
+  'Macao': [113.54, 22.2], 'Seychelles': [55.49, -4.68], 'Mauritius': [57.55, -20.25], 'Grenada': [-61.68, 12.12],
+  'Saint Lucia': [-60.98, 13.9], 'Barbados': [-59.55, 13.17], 'Dominica': [-61.37, 15.42], 'Tonga': [-175.2, -21.18],
+  'Samoa': [-172.1, -13.76], 'Kiribati': [173.0, 1.42], 'Micronesia': [158.2, 6.9], 'Palau': [134.58, 7.5], 'Comoros': [43.33, -11.7],
+};
+const mapName = n => MAP_ALIAS[NATS[n]] || NATS[n];
+const mapCenter = n => {
+  const w = window.WORLD && WORLD.centers[mapName(n)];
+  return w || MAP_POINTS[NATS[n]] || null;
+};
+let mapReady = false;
+function drawMap(natRows) {
+  const box = document.getElementById('cMap');
+  if (!window.WORLD) { box.innerHTML = '<div class="empty" style="padding:14px">The map outlines (lib/world.js) did not load.</div>'; return; }
+  if (!mapReady) { echarts.registerMap('world', WORLD); mapReady = true; }
+  const c = colors(), el = chart('cMap');
+  const withUK = state.mapUK && !state.hideUK;
+  const ys = yearsInScope();
+  const pub = ys.map(y => publishedTotal(y)), overall = pub.every(v => v != null) ? pub.reduce((a, b) => a + b, 0) : null;
+  const pts = [], missing = [];
+  let notMapped = 0;
+  for (const r of natRows) {
+    if (r.value <= 0) continue;
+    if (kindOf(r.n) === KIND_UNK) { notMapped += r.value; continue; }
+    if (r.n === UK && !withUK) continue;
+    const xy = mapCenter(r.n);
+    if (!xy) { missing.push(NATS[r.n]); notMapped += r.value; continue; }
+    pts.push({ name: NATS[r.n], n: r.n, value: [xy[0], xy[1], r.value], sup: r.sup });
+  }
+  const max = Math.max(1, ...pts.map(p => p.value[2]));
+  const size = v => 4 + 52 * Math.sqrt(v / max);          // circle area follows the count
+  document.getElementById('mapTitle').textContent = `Map of nationalities · ${scopeLabel()} · ${yearLabel()}`;
+  document.getElementById('mapLegend').innerHTML = (withUK ? `<span style="cursor:default"><i style="background:${kindColor(KIND_UK)};border-radius:50%"></i>United Kingdom</span>` : '') +
+    `<span style="cursor:default"><i style="background:${kindColor(KIND_FOREIGN)};border-radius:50%"></i>Foreign nationals</span>`;
+  document.getElementById('mapHint').textContent = notMapped
+    ? `${fmt(notMapped)} occasions not on the map (Unknown, Other${missing.length ? ', ' + missing.join(', ') : ''})` : '';
+  const regionSel = state.nat != null ? mapName(state.nat) : null;
+  el.setOption({
+    animation: false,
+    tooltip: { ...tip(c), trigger: 'item', formatter: p => {
+      if (p.seriesType !== 'scatter') {
+        const n = natRows.find(r => mapName(r.n) === p.name && kindOf(r.n) !== KIND_UNK);
+        return n ? `<b>${esc(NATS[n.n])}</b><br>${fmt(n.value)} conviction occasions` : `<b>${esc(p.name)}</b><br><span style="color:${c.muted}">none in this selection</span>`;
+      }
+      const v = p.value[2];
+      return `<b>${esc(p.name)}</b><br>${fmt(v)} conviction occasions` +
+        (overall ? `<br><span style="color:${c.muted}">${pf.format(v / overall)} of all ${fmt(overall)} occasions</span>` : '') + supNote(p.data.sup);
+    } },
+    geo: { map: 'world', roam: true, scaleLimit: { min: 1, max: 12 }, zoom: 1.5, center: [15, 32],
+      itemStyle: { areaColor: c.surface, borderColor: c.axis, borderWidth: 0.5 },
+      emphasis: { label: { show: false }, itemStyle: { areaColor: c.border } },
+      select: { label: { show: false }, itemStyle: { areaColor: c.border } }, selectedMode: false,
+      regions: regionSel ? [{ name: regionSel, itemStyle: { areaColor: c.border, borderColor: c.ink2, borderWidth: 1 } }] : [] },
+    series: [{ type: 'scatter', coordinateSystem: 'geo', cursor: 'pointer',
+      data: pts.sort((a, b) => b.value[2] - a.value[2]).map(p => ({ ...p,
+        itemStyle: { color: kindColor(p.n === UK ? KIND_UK : KIND_FOREIGN), opacity: state.nat != null && state.nat !== p.n ? 0.25 : p.n === UK ? 0.45 : 0.8,
+          borderColor: c.surface, borderWidth: 1 } })),
+      symbolSize: v => size(v[2]),
+      emphasis: { itemStyle: { opacity: 1, borderColor: c.ink, borderWidth: 1.5 } } }],
+  }, { notMerge: false, replaceMerge: ['series'] });
+  el.off('click');
+  el.on('click', p => {
+    if (p.seriesType === 'scatter') return setNat(p.data.n);
+    if (p.componentType === 'geo') {
+      const r = natRows.find(x => mapName(x.n) === p.name && kindOf(x.n) !== KIND_UNK);
+      if (r) setNat(r.n);
+    }
+  });
 }
 
 function offenceRows() {
@@ -817,6 +916,8 @@ function refresh() {
   press('supp', 's', state.supp);
   press('trendBy', 'v', state.trendBy);
   press('offAll', 'a', state.offAll ? '1' : '0');
+  const mapUK = document.getElementById('mapUK');
+  mapUK.checked = state.mapUK && !state.hideUK; mapUK.disabled = state.hideUK;
   press('lineScale', 'l', state.lineScale);
   const natUK = document.getElementById('natUK');
   natUK.checked = state.natChartUK && !state.hideUK; natUK.disabled = state.hideUK;
@@ -827,6 +928,7 @@ function refresh() {
   drawTrend();
   drawNats(natRows);
   drawGroups();
+  drawMap(natRows);
   drawOffences(offs);
   drawHeat(natRows);
   drawLines(natRows);
