@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convictions by Nationality</title>
+<script src="lib/echarts.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --wash: rgba(11,11,11,0.04);
+  --accent: #2a78d6; --bar-track: #f0efec; --warn: #b4580f;
+  --g1: #257de0; --g2: #f47230; --g3: #00b894; --g4: #f2a600; --g5: #ee7fac; --g6: #008a17; --g7: #6a4ce2;
+  --seq0: #cce3fd; --seq1: #84b9f3; --seq2: #338ced; --seq3: #1b64be; --seq4: #0e3d7e;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+    --accent: #3987e5; --bar-track: #2c2c2a; --warn: #f18a59;
+    --g1: #338ced; --g2: #e76624; --g3: #00a888; --g4: #d28e05; --g5: #e24d8b; --g6: #0aac23; --g7: #9887ef;
+    --seq0: #1f2a38; --seq1: #1757ac; --seq2: #257de0; --seq3: #6aabf1; --seq4: #cce3fd;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+  --accent: #3987e5; --bar-track: #2c2c2a; --warn: #f18a59;
+  --g1: #338ced; --g2: #e76624; --g3: #00a888; --g4: #d28e05; --g5: #e24d8b; --g6: #0aac23; --g7: #9887ef;
+  --seq0: #1f2a38; --seq1: #1757ac; --seq2: #257de0; --seq3: #6aabf1; --seq4: #cce3fd;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--font); }
+main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h2 { font-size: 13px; margin: 0 0 10px; font-weight: 600; color: var(--ink-2); }
+.sub { color: var(--muted); font-size: 12.5px; }
+.caveat { font-size: 12.5px; color: var(--ink-2); background: var(--surface); border: 1px solid var(--border);
+  border-left: 3px solid var(--warn); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
+.caveat a { color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; }
+.group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.group > .lbl { color: var(--muted); font-size: 12px; margin-right: 2px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.seg button, .btn { font: inherit; font-size: 12.5px; background: transparent; color: var(--ink-2); border: 0;
+  padding: 5px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+.btn { border: 1px solid var(--border); border-radius: 7px; }
+.seg button:hover, .btn:hover { background: var(--wash); }
+label.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+label.chk.master { color: var(--ink); font-weight: 600; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; background: var(--wash); border: 1px solid var(--border); border-radius: 999px; padding: 2px 4px 2px 10px; color: var(--ink); }
+.chip button { font: inherit; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
+.clearall { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.clearall:hover { background: var(--wash); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.kpi .k { font-size: 12px; color: var(--muted); }
+.kpi .v { font-size: 24px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kpi .d { font-size: 11.5px; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+#cTrend { height: 340px; }
+#cHeat { height: 620px; }
+#cLines { height: 340px; }
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.picker input[list] { font: inherit; font-size: 12.5px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--page); color: var(--ink); width: 190px; }
+.chip .dot { margin-right: 5px; }
+input.pick { margin: 0 6px 0 0; vertical-align: -2px; cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); }
+.legend span { cursor: pointer; user-select: none; }
+.legend span.off { opacity: .4; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.hint { font-size: 11.5px; color: var(--muted); }
+.cardhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11.5px; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+td { padding: 5px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.cur, th.cur { background: var(--wash); }
+tr.click { cursor: pointer; }
+th.sort { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sort:hover, th.sort[aria-sort="ascending"], th.sort[aria-sort="descending"] { color: var(--ink); }
+th .arr { font-size: 9px; margin-left: 4px; vertical-align: 1px; }
+tr.click:hover td { background: var(--wash); }
+tr.sel td { background: var(--wash); font-weight: 600; }
+tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+@media (min-width: 821px) {
+  .controls { position: sticky; top: 8px; z-index: 1100; box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+}
+.barcell { position: relative; }
+.barcell .bar { position: absolute; left: 0; top: 3px; bottom: 3px; background: var(--accent); opacity: .16; border-radius: 0 4px 4px 0; }
+.barcell span { position: relative; }
+.sup { color: var(--muted); }
+.up { color: var(--ink); }
+.down { color: var(--ink); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); margin: 0 3px 2px 0; white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.tablewrap.open { max-height: 560px; overflow-y: auto; }
+.tablewrap.open thead th { position: sticky; top: 0; background: var(--surface); }
+.more { font-size: 12px; color: var(--muted); padding: 8px 6px 0; position: sticky; left: 0; }
+.tablewrap.open .more { position: sticky; bottom: 0; background: var(--surface); padding-bottom: 4px; }
+.more button, .linkbtn { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+.more button:hover, .linkbtn:hover { text-decoration: underline; }
+.empty { color: var(--muted); padding: 10px 0; }
+.notes { font-size: 12.5px; color: var(--ink-2); }
+.notes p { margin: 0 0 8px; }
+.notes h3 { font-size: 12.5px; margin: 14px 0 6px; color: var(--ink); }
+footer { margin-top: 18px; font-size: 11.5px; color: var(--muted); }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Convictions by nationality</h1>
+    <span class="sub" id="meta"></span>
+  </header>
+  <div class="caveat">These are <b>conviction occasions</b>, not people: one person can appear several times. The source says the figures
+    should not be used to work out or compare conviction rates between nationalities. <a href="#notes">Read the notes</a></div>
+
+  <section class="controls" aria-label="Filters">
+    <div class="group">
+      <span class="lbl">Year</span>
+      <div class="seg" id="years"></div>
+    </div>
+    <div class="group">
+      <span class="lbl" title="[c] cells are more than 0 but fewer than 10, or hidden so others cannot be worked out">Suppressed [c]</span>
+      <div class="seg" id="supp">
+        <button data-s="0" aria-pressed="true" title="Count each [c] cell as 0: the published figures only (a lower bound)">as 0</button><button data-s="est" title="Share out each table's published total, less the figures shown, evenly among its [c] cells">spread total</button><button data-s="9" title="Count each [c] cell as 9: the most it can be">as 9</button>
+      </div>
+    </div>
+    <div class="group">
+      <label class="chk master"><input type="checkbox" id="hideUK"> Hide United Kingdom</label>
+      <label class="chk master"><input type="checkbox" id="hideUnk"> Hide Unknown &amp; Other</label>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+  <section class="card">
+    <div class="cardhead">
+      <h2 id="trendTitle">Conviction occasions per year</h2>
+      <div class="seg" id="trendBy" role="group" aria-label="Split bars by">
+        <button data-v="group" aria-pressed="true">By offence group</button><button data-v="kind">By nationality type</button><button data-v="share">Nationality type %</button>
+      </div>
+    </div>
+    <div class="cardhead" style="margin-top:2px"><div class="legend" id="trendLegend"></div><span class="hint">click a year to show only that year</span></div>
+    <div id="cTrend" role="img" aria-label="Conviction occasions per year"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card"><div class="cardhead"><h2 id="natTitle">Nationalities</h2><span class="hint"><label class="chk"><input type="checkbox" id="natUK" checked> Include United Kingdom</label> · top 15 · click a bar to filter</span></div>
+      <div class="legend" id="natLegend" style="margin-bottom:4px"></div>
+      <div id="cNats" class="hbar" role="img" aria-label="Conviction occasions by nationality"></div></section>
+    <section class="card"><div class="cardhead"><h2 id="grpTitle">Offence groups</h2><span class="hint">click a bar to filter</span></div>
+      <div id="cGroups" class="hbar" role="img" aria-label="Conviction occasions by offence group"></div></section>
+  </div>
+
+  <section class="card" style="margin-top:14px"><div class="cardhead"><h2 id="offTitle">Offences</h2><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="hint" id="offHint"></span>
+      <div class="seg" id="offAll" role="group" aria-label="How many offences"><button data-a="0" aria-pressed="true">Top 20</button><button data-a="1">All</button></div></div></div>
+    <div class="legend" id="offLegend" style="margin-bottom:4px"></div>
+    <div id="cOffences" role="img" aria-label="Conviction occasions by detailed offence"></div></section>
+
+  <section class="card" style="margin-top:14px"><div class="cardhead"><h2>Offence mix by nationality</h2>
+    <span class="hint">share of each nationality's conviction occasions in each offence group · 25 largest nationalities · click a row to filter</span></div>
+    <div id="cHeat" role="img" aria-label="Offence mix by nationality"></div></section>
+
+  <section class="card" style="margin-top:14px"><div class="cardhead"><h2 id="tNatsTitle">Nationalities</h2>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="hint">tick nationalities to draw them, up to 8</span>
+      <div class="seg" id="lineScale" role="group" aria-label="Line scale"><button data-l="count" aria-pressed="true">Count</button><button data-l="log" title="Logarithmic scale: equal steps for ×10, so large and small nationalities both show their ups and downs">Log scale</button><button data-l="index" title="Each line as a percentage of its own first year, so different sizes can be compared">Indexed (first year = 100)</button></div></div></div>
+    <div class="picker">
+      <div class="chips" id="lineChips"></div>
+      <input id="lineAdd" list="lineNatList" placeholder="Add a nationality…" autocomplete="off"><datalist id="lineNatList"></datalist>
+      <button class="linkbtn" id="lineTop">UK + top 5 foreign</button> · <button class="linkbtn" id="lineNone">Clear</button>
+    </div>
+    <div id="cLines" role="img" aria-label="Conviction occasions over time for the ticked nationalities"></div>
+    <div class="cardhead" style="margin-top:8px"><span></span><span class="hint">tick a box to draw a line · click a row to filter · <button class="linkbtn" id="csvNats">Download CSV</button></span></div>
+    <div class="tablewrap" id="tNats"></div></section>
+
+  <section class="card" style="margin-top:14px"><div class="cardhead"><h2 id="tOffTitle">Detailed offences</h2>
+    <span class="hint">click a row to filter · <button class="linkbtn" id="csvOffs">Download CSV</button></span></div>
+    <div class="tablewrap" id="tOffs"></div></section>
+
+  <section class="card notes" id="notes" style="margin-top:14px"><h2>Notes from the source</h2><div id="notesBody"></div></section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+if (typeof echarts === 'undefined') {
+  document.querySelector('main').insertAdjacentHTML('afterbegin',
+    '<div style="padding:12px 14px;margin-bottom:14px;border:1px solid #d03b3b;border-radius:10px;color:#d03b3b">' +
+    'The chart library (lib/echarts.min.js) did not load. Rebuild with python3 analyze.py, or keep the lib folder next to this page.</div>');
+  throw new Error('echarts missing');
+}
+
+// ------------------------------------------------------------------ setup ---
+const Y = DATA.years, G = DATA.groups, NATS = DATA.nats, NY = Y.length, NG = G.length;
+const UK = NATS.indexOf('United Kingdom'), UNKNOWN = NATS.indexOf('Unknown'), OTHER = NATS.indexOf('Other');
+const KIND_UK = 0, KIND_FOREIGN = 1, KIND_UNK = 2;
+const kindOf = n => n === UK ? KIND_UK : (n === UNKNOWN || n === OTHER) ? KIND_UNK : KIND_FOREIGN;
+const KINDS = ['United Kingdom', 'Foreign nationals', 'Unknown & Other'];
+const nf = new Intl.NumberFormat();
+const pf = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
+const fmt = v => nf.format(Math.round(v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const groupColor = g => css('--g' + (g + 1));
+const kindColor = k => css('--g' + (k + 1));
+// "Theft Offences" -> "Theft offences"; offence codes stay as published
+const gName = g => G[g].charAt(0) + G[g].slice(1).toLowerCase();
+const offName = (g, o) => DATA.offences[g][o];
+const offShort = s => s.replace(/^[0-9A-Z.\-]+\s+(?=[A-Z])/, '');
+// keep both ends of a long label: offences often differ only at the end ("... - Class A")
+const midTrunc = (s, n = 58) => s.length <= n ? s : s.slice(0, Math.ceil(n / 2) - 1).trimEnd() + '…' + s.slice(-Math.floor(n / 2)).trimStart();
+
+// Detailed tables as maps: D[g][y] = Map(nat -> Map(offence -> value))
+const D = DATA.detail.map(cells => {
+  const ys = Array.from({ length: NY }, () => new Map());
+  for (const [y, n, o, v] of cells) {
+    let m = ys[y].get(n); if (!m) ys[y].set(n, m = new Map());
+    m.set(o, v);
+  }
+  return ys;
+});
+
+// "Spread total": what each [c] cell would be if the published total, less the
+// figures shown, were shared evenly among the table's [c] cells (1 to 9).
+const clampEst = (resid, k) => k ? Math.min(9, Math.max(1, resid / k)) : 0;
+const estA = Y.map((_, y) => G.map((_, g) => {
+  let known = 0, k = 0;
+  for (const r of DATA.A[y]) if (r) { if (r[g] < 0) k++; else known += r[g]; }
+  return clampEst((DATA.totals[y] ? DATA.totals[y][g] : known) - known, k);
+}));
+const estD = G.map((_, g) => Y.map((_, y) => {
+  const tot = DATA.dtotals[g][y], known = new Map(), k = new Map();
+  for (const m of D[g][y].values()) for (const [o, v] of m) {
+    if (v < 0) k.set(o, (k.get(o) || 0) + 1); else known.set(o, (known.get(o) || 0) + v);
+  }
+  const est = new Map();
+  for (const [o, c] of k) est.set(o, clampEst(tot && tot[o] != null ? tot[o] - (known.get(o) || 0) : 0, c));
+  return est;
+}));
+
+const state = {
+  year: null,                 // year index, or null for all years
+  group: null,                // offence-group index
+  offence: null,              // detailed offence index within state.group
+  nat: null,                  // nationality index
+  supp: '0',                  // how to count [c] cells: '0', 'est' or '9'
+  hideUK: false, hideUnk: false,
+  natChartUK: true,           // show the UK in the nationalities bar chart
+  offAll: false,
+  lines: new Map(),           // nationality -> colour slot (0-7) for the line graph; colour stays with the nationality
+  lineScale: 'count',
+  linesInit: false,              // Offences chart: every offence instead of the top 20
+  trendBy: 'group',
+  trendOff: new Set(),        // series switched off in the trend legend
+};
+const yearsInScope = () => state.year == null ? Y.map((_, i) => i) : [state.year];
+const natShown = n => !(state.hideUK && n === UK) && !(state.hideUnk && (n === UNKNOWN || n === OTHER));
+
+// value of one cell, given the suppression setting; returns [value, suppressed?]
+function cv(v, est) {
+  if (v == null) return [0, false];
+  if (v >= 0) return [v, false];
+  return [state.supp === '0' ? 0 : state.supp === '9' ? 9 : est, true];
+}
+// conviction occasions for nationality n in year y for the current offence scope
+// (all groups, one group, or one detailed offence). Returns [value, suppressed cells].
+function natYear(n, y, g = state.group, o = state.offence) {
+  if (g != null && o != null) {
+    const m = D[g][y].get(n); if (!m) return [0, 0];
+    const [v, s] = cv(m.get(o), estD[g][y].get(o)); return [v, s ? 1 : 0];
+  }
+  const r = DATA.A[y][n]; if (!r) return [0, 0];
+  if (g != null) { const [v, s] = cv(r[g], estA[y][g]); return [v, s ? 1 : 0]; }
+  let tot = 0, sup = 0;
+  for (let k = 0; k < NG; k++) { const [v, s] = cv(r[k], estA[y][k]); tot += v; sup += s; }
+  return [tot, sup];
+}
+// the published total for a year in the current offence scope
+function publishedTotal(y, g = state.group, o = state.offence) {
+  if (g != null && o != null) { const t = DATA.dtotals[g][y]; return t && t[o] != null ? t[o] : null; }
+  const t = DATA.totals[y]; if (!t) return null;
+  return g != null ? t[g] : t.reduce((a, b) => a + b, 0);
+}
+function scopeLabel() {
+  if (state.offence != null) return offShort(offName(state.group, state.offence));
+  if (state.group != null) return gName(state.group);
+  return 'All offences';
+}
+const yearLabel = () => state.year == null ? `${Y[0]}–${Y[NY - 1]}` : String(Y[state.year]);
+
+document.getElementById('meta').textContent =
+  `Police National Computer · England and Wales · ${Y[0]}–${Y[NY - 1]} · ${NATS.length} nationalities · ${NG} offence groups`;
+document.getElementById('footer').innerHTML =
+  `Source: ${esc(DATA.source)} (Ministry of Justice). Built ${new Date(DATA.generated * 1000).toLocaleString()} by analyze.py. ` +
+  `Charts by <a href="https://echarts.apache.org" target="_blank" rel="noopener">Apache ECharts</a> (Apache License 2.0), included in this page.`;
+document.getElementById('notesBody').innerHTML =
+  DATA.notes.map(p => `<p>${esc(p)}</p>`).join('') +
+  (DATA.tableNotes.length ? '<h3>Table notes</h3>' + DATA.tableNotes.map(p => `<p>${esc(p)}</p>`).join('') : '') +
+  `<h3>About "Suppressed [c]"</h3><p>The tables hide small figures as [c]. <b>as 0</b> shows the published figures only, so totals by nationality are a little low. ` +
+  `<b>spread total</b> takes each table's published total, subtracts the figures shown, and shares what is left evenly among that table's [c] cells (between 1 and 9 each): a rough estimate, not the real figure. ` +
+  `<b>as 9</b> counts every [c] cell at its largest possible value. The <b>Conviction occasions</b> tile always uses the published totals.</p>`;
+
+// ------------------------------------------------------------- controls ---
+const yearsEl = document.getElementById('years');
+yearsEl.innerHTML = `<button data-y="">All</button>` + Y.map((y, i) => `<button data-y="${i}">${y}</button>`).join('');
+yearsEl.onclick = e => { const b = e.target.closest('button'); if (!b) return; state.year = b.dataset.y === '' ? null : +b.dataset.y; refresh(); };
+document.getElementById('supp').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.supp = b.dataset.s; refresh(); };
+document.getElementById('trendBy').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.trendBy = b.dataset.v; state.trendOff.clear(); refresh(); };
+document.getElementById('hideUK').onchange = e => { state.hideUK = e.target.checked; if (state.hideUK && state.nat === UK) state.nat = null; refresh(); };
+document.getElementById('offAll').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.offAll = b.dataset.a === '1'; refresh(); };
+document.getElementById('natUK').onchange = e => { state.natChartUK = e.target.checked; refresh(); };
+document.getElementById('hideUnk').onchange = e => { state.hideUnk = e.target.checked; if (state.hideUnk && (state.nat === UNKNOWN || state.nat === OTHER)) state.nat = null; refresh(); };
+const press = (el, attr, val) => { for (const b of document.getElementById(el).children) b.setAttribute('aria-pressed', b.dataset[attr] === val); };
+const setNat = n => { state.nat = state.nat === n ? null : n; refresh(); };
+const setGroup = g => { if (state.group === g && state.offence == null) state.group = null; else { state.group = g; state.offence = null; } refresh(); };
+const setOffence = (g, o) => { if (state.group === g && state.offence === o) state.offence = null; else { state.group = g; state.offence = o; } refresh(); };
+function clearFilters() { state.year = null; state.group = null; state.offence = null; state.nat = null; refresh(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') clearFilters(); });
+
+function drawChips() {
+  const chips = [];
+  if (state.year != null) chips.push(['Year', Y[state.year], () => { state.year = null; }]);
+  if (state.group != null) chips.push(['Group', gName(state.group), () => { state.group = null; state.offence = null; }]);
+  if (state.offence != null) chips.push(['Offence', offName(state.group, state.offence), () => { state.offence = null; }]);
+  if (state.nat != null) chips.push(['Nationality', NATS[state.nat], () => { state.nat = null; }]);
+  const el = document.getElementById('chips');
+  el.innerHTML = chips.map(([k, v], i) => `<span class="chip">${k}: <b>${esc(v)}</b><button data-i="${i}" title="Remove">×</button></span>`).join('') +
+    (chips.length > 1 ? '<button class="clearall" id="clearall">Clear filters</button>' : '');
+  el.querySelectorAll('.chip button').forEach(b => b.onclick = () => { chips[+b.dataset.i][2](); refresh(); });
+  const ca = document.getElementById('clearall'); if (ca) ca.onclick = clearFilters;
+}
+
+// ---------------------------------------------------------------- charts ---
+const charts = {};
+const chart = id => charts[id] || (charts[id] = echarts.init(document.getElementById(id)));
+window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => refresh());
+function colors() {
+  return { ink: css('--ink'), ink2: css('--ink-2'), muted: css('--muted'), grid: css('--grid'), axis: css('--axis'),
+           surface: css('--surface'), border: css('--border'), accent: css('--accent') };
+}
+const tip = c => ({ backgroundColor: c.surface, borderColor: c.border, textStyle: { color: c.ink2, fontSize: 12 }, confine: true });
+const supNote = s => s ? ` <span style="color:${css('--muted')}">(${s} suppressed cell${s > 1 ? 's' : ''}${state.supp === '0' ? ' counted as 0' : state.supp === '9' ? ' counted as 9' : ', estimated'})</span>` : '';
+
+function drawTrend() {
+  const c = colors(), el = chart('cTrend');
+  const byGroup = state.trendBy === 'group', share = state.trendBy === 'share';
+  const names = byGroup ? G.map((_, g) => gName(g)) : KINDS;
+  const col = byGroup ? groupColor : kindColor;
+  // matrix[series][year]
+  const vals = names.map(() => new Array(NY).fill(0)), sups = names.map(() => new Array(NY).fill(0));
+  for (let y = 0; y < NY; y++) for (let n = 0; n < NATS.length; n++) {
+    if (!natShown(n) || (state.nat != null && n !== state.nat)) continue;
+    if (byGroup) {
+      if (state.offence != null) { const [v, s] = natYear(n, y); vals[state.group][y] += v; sups[state.group][y] += s; }
+      else for (let g = 0; g < NG; g++) { if (state.group != null && g !== state.group) continue; const [v, s] = natYear(n, y, g, null); vals[g][y] += v; sups[g][y] += s; }
+    } else { const k = kindOf(n), [v, s] = natYear(n, y); vals[k][y] += v; sups[k][y] += s; }
+  }
+  const live = names.map((_, i) => i).filter(i => vals[i].some(v => v > 0) || !byGroup);
+  const colTot = Y.map((_, y) => live.filter(i => !state.trendOff.has(i)).reduce((a, i) => a + vals[i][y], 0));
+  document.getElementById('trendTitle').textContent =
+    (share ? 'Share of conviction occasions by nationality type' : 'Conviction occasions per year') +
+    ` · ${scopeLabel()}${state.nat != null ? ' · ' + NATS[state.nat] : ''}`;
+  const lg = document.getElementById('trendLegend');
+  lg.innerHTML = live.map(i => `<span data-i="${i}" class="${state.trendOff.has(i) ? 'off' : ''}"><i style="background:${col(i)}"></i>${esc(names[i])}</span>`).join('');
+  lg.onclick = e => { const s = e.target.closest('span'); if (!s) return; const i = +s.dataset.i; state.trendOff.has(i) ? state.trendOff.delete(i) : state.trendOff.add(i); drawTrend(); };
+  const shown = live.filter(i => !state.trendOff.has(i));
+  el.setOption({
+    animation: false,
+    grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
+    tooltip: { ...tip(c), trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: c.border } },
+      formatter: ps => {
+        const y = ps[0].dataIndex;
+        let h = `<div style="font-weight:600;margin-bottom:4px">${Y[y]}</div>`;
+        for (const p of [...ps].reverse()) {
+          const i = shown[p.seriesIndex], v = vals[i][y];
+          h += `<div>${p.marker}${esc(names[i])}: <b>${share ? pf.format(colTot[y] ? v / colTot[y] : 0) : fmt(v)}</b>${share ? ` <span style="color:${c.muted}">${fmt(v)}</span>` : ''}${supNote(sups[i][y])}</div>`;
+        }
+        if (ps.length > 1) h += `<div style="color:${c.muted};margin-top:2px">Total ${fmt(colTot[y])}</div>`;
+        return h;
+      } },
+    xAxis: { type: 'category', data: Y.map(String), axisTick: { show: false }, axisLine: { lineStyle: { color: c.axis } }, axisLabel: { color: c.ink2 } },
+    yAxis: { type: 'value', max: share ? 1 : null, axisLabel: { color: c.muted, formatter: v => share ? pf.format(v) : nf.format(v) }, splitLine: { lineStyle: { color: c.grid } } },
+    series: shown.map((i, si) => ({
+      name: names[i], type: 'bar', stack: 'a', barMaxWidth: 64, cursor: 'pointer',
+      itemStyle: { color: col(i), borderColor: c.surface, borderWidth: 1,
+        borderRadius: si === shown.length - 1 ? [4, 4, 0, 0] : 0 },
+      data: vals[i].map((v, y) => ({ value: share ? (colTot[y] ? v / colTot[y] : 0) : v,
+        itemStyle: state.year != null && y !== state.year ? { opacity: 0.3 } : undefined })),
+    })),
+  }, { notMerge: true });
+  el.getZr().off('click');
+  el.getZr().on('click', e => {
+    const p = el.convertFromPixel({ seriesIndex: 0 }, [e.offsetX, e.offsetY]);
+    if (!p || !el.containPixel('grid', [e.offsetX, e.offsetY])) return;
+    const y = Math.round(p[0]); if (y < 0 || y >= NY) return;
+    state.year = state.year === y ? null : y; refresh();
+  });
+}
+
+function hbar(id, rows, opts) {
+  // rows: [{name, value, color, sup, key}] largest first
+  const box = document.getElementById(id), h = Math.max(160, rows.length * 26 + 16);
+  if (box.offsetHeight !== h) { box.style.height = h + 'px'; if (charts[id]) charts[id].resize(); }
+  const c = colors(), el = chart(id);
+  rows = rows.slice().reverse();
+  el.setOption({
+    animation: false,
+    grid: { left: 8, right: 56, top: 4, bottom: 4, containLabel: true },
+    tooltip: { ...tip(c), trigger: 'item', formatter: p => { const r = rows[p.dataIndex];
+      return `<b>${esc(r.full || r.name)}</b><br>${fmt(r.value)} conviction occasions${r.extra ? '<br>' + r.extra : ''}${supNote(r.sup)}`; } },
+    xAxis: { type: 'value', axisLabel: { show: false }, splitLine: { lineStyle: { color: c.grid } } },
+    yAxis: { type: 'category', data: rows.map(r => r.name), axisTick: { show: false }, triggerEvent: true,
+      axisLine: { lineStyle: { color: c.axis } }, axisLabel: { color: c.ink2, fontSize: 12 } },
+    series: [{ type: 'bar', barMaxWidth: 18, cursor: 'pointer',
+      data: rows.map(r => ({ value: r.value, itemStyle: { color: r.color || c.accent, borderRadius: [0, 4, 4, 0], opacity: r.dim ? 0.35 : 1 } })),
+      label: { show: true, position: 'right', color: c.ink2, fontSize: 11, formatter: p => fmt(p.value) } }],
+  }, { notMerge: true });
+  el.off('click');
+  // a click on a bar or on its label filters by it (small bars are hard to hit)
+  el.on('click', p => {
+    const i = p.componentType === 'yAxis' ? rows.findIndex(r => r.name === p.value) : p.dataIndex;
+    if (i >= 0) opts.onClick(rows[i]);
+  });
+}
+
+function drawNats(natTotals) {
+  // foreign nationalities, plus the UK unless switched off here (or hidden for the whole page);
+  // Unknown and Other are not nationalities, so they stay out of this chart
+  const withUK = state.natChartUK && !state.hideUK;
+  const rows = natTotals.filter(r => (kindOf(r.n) === KIND_FOREIGN || (withUK && r.n === UK)) && r.value > 0).slice(0, 15)
+    .map(r => ({ name: NATS[r.n], value: r.value, sup: r.sup, key: r.n, dim: state.nat != null && state.nat !== r.n,
+                 color: r.n === UK ? kindColor(KIND_UK) : kindColor(KIND_FOREIGN),
+                 extra: `${pf.format(r.share)} of the occasions shown` +
+                   (r.shareForeign != null ? ` · ${pf.format(r.shareForeign)} of foreign nationals' occasions` : '') }));
+  document.getElementById('natLegend').innerHTML = withUK
+    ? `<span style="cursor:default"><i style="background:${kindColor(KIND_UK)}"></i>United Kingdom</span><span style="cursor:default"><i style="background:${kindColor(KIND_FOREIGN)}"></i>Foreign nationals</span>` : '';
+  document.getElementById('natTitle').textContent = `${withUK ? 'Nationalities' : 'Foreign nationalities'} · ${scopeLabel()} · ${yearLabel()}`;
+  if (!rows.length) { chart('cNats').clear(); return; }
+  hbar('cNats', rows, { onClick: r => setNat(r.key) });
+}
+
+function drawGroups() {
+  const ys = yearsInScope(), rows = [];
+  for (let g = 0; g < NG; g++) {
+    let v = 0, s = 0;
+    for (const y of ys) for (let n = 0; n < NATS.length; n++) {
+      if (!natShown(n) || (state.nat != null && n !== state.nat)) continue;
+      const [a, b] = natYear(n, y, g, null); v += a; s += b;
+    }
+    rows.push({ name: gName(g), value: v, sup: s, key: g, color: groupColor(g), dim: state.group != null && state.group !== g });
+  }
+  const tot = rows.reduce((a, r) => a + r.value, 0);
+  rows.forEach(r => r.extra = tot ? `${pf.format(r.value / tot)} of the occasions shown` : '');
+  rows.sort((a, b) => b.value - a.value);
+  document.getElementById('grpTitle').textContent = `Offence groups · ${state.nat != null ? NATS[state.nat] : 'all nationalities shown'} · ${yearLabel()}`;
+  hbar('cGroups', rows, { onClick: r => setGroup(r.key) });
+}
+
+function offenceRows() {
+  // every detailed offence in scope, summed over the years and nationalities shown
+  const ys = yearsInScope(), out = [];
+  for (let g = 0; g < NG; g++) {
+    if (state.group != null && g !== state.group) continue;
+    const per = DATA.offences[g].map(() => ({ v: new Array(NY).fill(0), s: 0 }));
+    for (let y = 0; y < NY; y++) for (const [n, m] of D[g][y]) {
+      if (!natShown(n) || (state.nat != null && n !== state.nat)) continue;
+      for (const [o, raw] of m) { const [v, s] = cv(raw, estD[g][y].get(o)); per[o].v[y] += v; if (ys.includes(y)) per[o].s += s; }
+    }
+    per.forEach((p, o) => out.push({ g, o, years: p.v, value: ys.reduce((a, y) => a + p.v[y], 0), sup: p.s }));
+  }
+  return out.sort((a, b) => b.value - a.value);
+}
+
+function drawOffences(offs) {
+  const nonzero = offs.filter(r => r.value > 0);
+  const rows = (state.offAll ? nonzero : nonzero.slice(0, 20)).map(r => ({
+    name: midTrunc(offShort(offName(r.g, r.o))), full: offName(r.g, r.o), value: r.value, sup: r.sup, key: r, color: groupColor(r.g),
+    extra: gName(r.g), dim: state.offence != null && !(state.group === r.g && state.offence === r.o) }));
+  document.getElementById('offTitle').textContent =
+    `Offences · ${state.group != null ? gName(state.group) : 'all groups'} · ${state.nat != null ? NATS[state.nat] : 'all nationalities shown'} · ${yearLabel()}`;
+  const zero = offs.length - nonzero.length;
+  document.getElementById('offHint').textContent = (state.offAll
+    ? `all ${nf.format(nonzero.length)} offences with any occasions` + (zero ? ` · ${nf.format(zero)} with none${state.supp === '0' ? ' or only [c] cells' : ''} not shown` : '')
+    : `top ${Math.min(20, nonzero.length)} of ${nf.format(nonzero.length)} offences`) + ' · follows the nationality filter · click a bar to filter';
+  const used = [...new Set(rows.map(r => r.key.g))].sort((a, b) => a - b);
+  document.getElementById('offLegend').innerHTML = used.length > 1
+    ? used.map(g => `<span data-g="${g}"><i style="background:${groupColor(g)}"></i>${esc(gName(g))}</span>`).join('') : '';
+  document.getElementById('offLegend').onclick = e => { const s = e.target.closest('span'); if (s) setGroup(+s.dataset.g); };
+  if (!rows.length) { chart('cOffences').clear(); return; }
+  hbar('cOffences', rows, { onClick: r => setOffence(r.key.g, r.key.o) });
+}
+
+function drawHeat(natTotals) {
+  // rows: the 25 nationalities with the most occasions (all groups) in the years shown,
+  // plus "All nationalities shown"; each cell = that group's share of the row
+  const c = colors(), el = chart('cHeat'), ys = yearsInScope();
+  const byNat = new Map();
+  for (let n = 0; n < NATS.length; n++) {
+    if (!natShown(n)) continue;
+    const g = new Array(NG).fill(0);
+    for (const y of ys) for (let k = 0; k < NG; k++) g[k] += natYear(n, y, k, null)[0];
+    byNat.set(n, g);
+  }
+  let top = [...byNat.entries()].map(([n, g]) => [n, g, g.reduce((a, b) => a + b, 0)]).filter(r => r[2] > 0)
+    .sort((a, b) => b[2] - a[2]).slice(0, 25);
+  if (state.nat != null && !top.some(r => r[0] === state.nat) && byNat.has(state.nat)) {
+    const g = byNat.get(state.nat); top.push([state.nat, g, g.reduce((a, b) => a + b, 0)]);
+  }
+  const all = new Array(NG).fill(0); for (const g of byNat.values()) for (let k = 0; k < NG; k++) all[k] += g[k];
+  const rows = [[-1, all, all.reduce((a, b) => a + b, 0)], ...top];
+  const labels = rows.map(r => r[0] < 0 ? 'All nationalities shown' : NATS[r[0]]);
+  const data = [];
+  rows.forEach((r, ri) => r[1].forEach((v, g) => data.push([g, ri, r[2] ? v / r[2] : 0, v, r[2]])));
+  el.setOption({
+    animation: false,
+    grid: { left: 8, right: 16, top: 4, bottom: 60, containLabel: true },
+    tooltip: { ...tip(c), trigger: 'item', formatter: p => { const [g, ri, s, v, t] = p.value;
+      return `<b>${esc(labels[ri])}</b> · ${esc(gName(g))}<br>${pf.format(s)} of ${fmt(t)} occasions (${fmt(v)})`; } },
+    xAxis: { type: 'category', data: G.map((_, g) => gName(g)), position: 'top', axisTick: { show: false }, axisLine: { show: false },
+      axisLabel: { color: c.ink2, fontSize: 11, interval: 0, width: 110, overflow: 'break' }, splitArea: { show: false } },
+    yAxis: { type: 'category', data: labels, inverse: true, axisTick: { show: false }, axisLine: { show: false },
+      axisLabel: { color: c.ink2, fontSize: 12,
+        formatter: (v, i) => (rows[i][0] === state.nat ? '▶ ' : '') + v } },
+    visualMap: { min: 0, max: 0.6, calculable: false, orient: 'horizontal', left: 'center', bottom: 6, itemWidth: 12, itemHeight: 180,
+      text: ['60%+', '0%'], textStyle: { color: c.muted, fontSize: 11 }, dimension: 2,
+      inRange: { color: [css('--seq0'), css('--seq1'), css('--seq2'), css('--seq3'), css('--seq4')] } },
+    series: [{ type: 'heatmap', cursor: 'pointer',
+      // dark text on light cells, light text on dark cells (the ramp runs the other way in dark mode)
+      data: data.map(d => ({ value: d, label: { color: (Math.min(d[2], 0.6) > 0.3) !== matchDark() ? '#ffffff' : '#0b0b0b' } })),
+      itemStyle: { borderColor: c.surface, borderWidth: 2, borderRadius: 3 },
+      label: { show: true, fontSize: 10.5, formatter: p => p.value[2] >= 0.005 ? Math.round(p.value[2] * 100) + '%' : '' },
+      emphasis: { itemStyle: { borderColor: c.ink, borderWidth: 1 } } }],
+  }, { notMerge: true });
+  el.off('click');
+  el.on('click', p => { const n = rows[p.data.value[1]][0]; if (n >= 0) setNat(n); else { state.nat = null; refresh(); } });
+}
+const matchDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark';
+
+// ---------------------------------------------------------------- tables ---
+const sortBy = new Map(), expanded = new Set();
+const LIMITS = { tNats: 25, tOffs: 25 };
+const cellText = h => String(h).replace(/<[^>]*>/g, '');
+const cmp = (a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b));
+const blank = v => v === null || v === undefined || v === '' || (typeof v === 'number' && isNaN(v));
+function sortRows(el, cols, rows) {
+  const sort = sortBy.get(el);
+  if (!sort || sort.c >= cols.length) return rows;
+  const key = r => r.s && r.s[sort.c] !== undefined ? r.s[sort.c] : cellText(r.cells[sort.c]);
+  return rows.map((r, n) => [key(r), n, r]).sort((x, y) => {
+    const bx = blank(x[0]), by = blank(y[0]);
+    if (bx || by) return bx - by || x[1] - y[1];
+    return sort.d * cmp(x[0], y[0]) || x[1] - y[1];
+  }).map(x => x[2]);
+}
+function table(el, cols, allRows, opts = {}) {
+  const box = document.getElementById(el);
+  if (!allRows.length) { box.innerHTML = '<div class="empty">Nothing to show for these filters.</div>'; return; }
+  const sort = sortBy.get(el);
+  allRows = sortRows(el, cols, allRows);
+  const limit = LIMITS[el] || 20, open = expanded.has(el);
+  const rows = open ? allRows : allRows.slice(0, limit);
+  const max = opts.barCol != null ? Math.max(1, ...allRows.map(r => r.s[opts.barCol] || 0)) : 0;
+  box.innerHTML = `<table><thead><tr>${cols.map((c, ci) => {
+    const on = sort && sort.c === ci, dir = on ? (sort.d > 0 ? 'ascending' : 'descending') : 'none';
+    return `<th class="sort${c.num ? ' num' : ''}${c.cur ? ' cur' : ''}" data-c="${ci}" aria-sort="${dir}" title="${esc(c.title || 'Sort by ' + cellText(c.h))}">${c.h}${on ? `<span class="arr">${sort.d > 0 ? '▲' : '▼'}</span>` : ''}</th>`;
+  }).join('')}</tr></thead><tbody>${
+    rows.map((r, ri) => `<tr class="${opts.onClick ? 'click' : ''}${opts.selected && opts.selected(r) ? ' sel' : ''}" data-i="${ri}">${r.cells.map((cell, ci) => {
+      const c = cols[ci];
+      if (ci === 0 && opts.barCol != null) return `<td class="barcell"><div class="bar" style="width:${(100 * (r.s[opts.barCol] || 0) / max).toFixed(1)}%"></div><span>${cell}</span></td>`;
+      return `<td class="${c.num ? 'num' : ''}${c.cur ? ' cur' : ''}">${cell}</td>`;
+    }).join('')}</tr>`).join('')}</tbody></table>`;
+  box.querySelector('thead').onclick = e => {
+    const th = e.target.closest('th'); if (!th) return;
+    const ci = +th.dataset.c, cur = sortBy.get(el), first = cols[ci].num ? -1 : 1;
+    if (!cur || cur.c !== ci) sortBy.set(el, { c: ci, d: first });
+    else if (cur.d === first) sortBy.set(el, { c: ci, d: -first });
+    else sortBy.delete(el);
+    refresh();
+  };
+  if (opts.onClick) box.querySelector('tbody').onclick = e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    if (opts.onPick && e.target.closest('input.pick')) opts.onPick(rows[+tr.dataset.i]); else opts.onClick(rows[+tr.dataset.i]);
+  };
+  box.classList.toggle('open', open);
+  if (allRows.length > limit) {
+    box.insertAdjacentHTML('beforeend', `<div class="more">${open ? `All ${nf.format(allRows.length)}` : `${sort ? 'First' : 'Top'} ${limit} of ${nf.format(allRows.length)}`}` +
+      ` · <button type="button">${open ? `Show ${sort ? 'first' : 'top'} ${limit}` : 'Show all'}</button></div>`);
+    box.querySelector('.more button').onclick = () => { open ? expanded.delete(el) : expanded.add(el); refresh(); };
+  }
+}
+const cellNum = (v, sup) => v || sup ? fmt(v) + (sup ? '<span class="sup" title="includes suppressed [c] cells"> ᶜ</span>' : '') : '<span class="sup">–</span>';
+const change = (a, b) => a > 0 ? (b - a) / a : null;
+const fmtChange = x => x == null ? '<span class="sup">–</span>' : (x > 0 ? '▲ ' : x < 0 ? '▼ ' : '') + pf.format(Math.abs(x));
+const yearCols = () => Y.map((y, i) => ({ h: String(y), num: true, cur: state.year === i }));
+
+let lastNatRows = [], lastOffRows = [];
+function natTotalsAll() {
+  const ys = yearsInScope(), out = [];
+  for (let n = 0; n < NATS.length; n++) {
+    if (!natShown(n)) continue;
+    const years = [], sups = [];
+    for (let y = 0; y < NY; y++) { const [v, s] = natYear(n, y); years.push(v); sups.push(s); }
+    const value = ys.reduce((a, y) => a + years[y], 0), sup = ys.reduce((a, y) => a + sups[y], 0);
+    const listed = Y.some((_, y) => DATA.A[y][n]);
+    if (!listed) continue;
+    out.push({ n, years, sups, value, sup });
+  }
+  const tot = out.reduce((a, r) => a + r.value, 0);
+  const fTot = out.filter(r => kindOf(r.n) === KIND_FOREIGN).reduce((a, r) => a + r.value, 0);
+  out.forEach(r => { r.share = tot ? r.value / tot : 0; r.shareForeign = kindOf(r.n) === KIND_FOREIGN && fTot ? r.value / fTot : null; });
+  return out.sort((a, b) => b.value - a.value);
+}
+
+function drawNatTable(rows) {
+  const cols = [{ h: 'Nationality' }, ...yearCols(), { h: state.year == null ? 'Total' : 'Selected', num: true },
+    { h: 'Share', num: true, title: 'Share of the occasions shown' },
+    { h: `${Y[0]}→${Y[NY - 1]}`, num: true, title: `Change from ${Y[0]} to ${Y[NY - 1]}` }];
+  document.getElementById('tNatsTitle').textContent = `Nationalities · ${scopeLabel()}`;
+  table('tNats', cols, rows.map(r => {
+    const ch = change(r.years[0], r.years[NY - 1]);
+    return {
+      n: r.n,
+      cells: [`<input type="checkbox" class="pick" title="Draw on the line graph"${state.lines.has(r.n) ? ' checked' : ''}${!state.lines.has(r.n) && state.lines.size >= LINE_MAX ? ' disabled' : ''}>` + esc(NATS[r.n]) + (kindOf(r.n) !== KIND_FOREIGN ? ` <span class="tag">${kindOf(r.n) === KIND_UK ? 'UK' : 'not a nationality'}</span>` : ''),
+        ...r.years.map((v, y) => cellNum(v, r.sups[y])), cellNum(r.value, r.sup), pf.format(r.share), fmtChange(ch)],
+      s: [NATS[r.n], ...r.years, r.value, r.share, ch],
+    };
+  }), { barCol: NY + 1, onClick: r => setNat(r.n), onPick: r => toggleLine(r.n), selected: r => r.n === state.nat });
+  lastNatRows = rows;
+}
+
+// ------------------------------------------------------------ line graph ---
+// One line per ticked nationality, for the current offence scope, [c] setting
+// and hide switches. Each nationality keeps its colour slot while it is ticked.
+const LINE_MAX = 8;
+const lineColor = slot => css('--g' + (slot + 1)) || css('--accent');
+function toggleLine(n) {
+  if (state.lines.has(n)) state.lines.delete(n);
+  else if (state.lines.size < LINE_MAX) {
+    const used = new Set(state.lines.values());
+    let slot = 0; while (used.has(slot)) slot++;
+    state.lines.set(n, slot);
+  }
+  refresh();
+}
+// the starting set: the United Kingdom plus the five largest foreign nationalities
+function topForeign(natRows, k = 5) {
+  state.lines.clear();
+  if (UK >= 0 && natShown(UK)) state.lines.set(UK, 0);
+  natRows.filter(r => kindOf(r.n) === KIND_FOREIGN && r.value > 0).slice(0, k).forEach(r => state.lines.set(r.n, state.lines.size));
+}
+document.getElementById('lineScale').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.lineScale = b.dataset.l; refresh(); };
+document.getElementById('lineTop').onclick = () => { topForeign(natTotalsAll()); refresh(); };
+document.getElementById('lineNone').onclick = () => { state.lines.clear(); refresh(); };
+document.getElementById('lineAdd').addEventListener('change', e => {
+  const n = NATS.findIndex(x => x.toLowerCase() === e.target.value.trim().toLowerCase());
+  e.target.value = '';
+  if (n >= 0 && !state.lines.has(n)) toggleLine(n);
+});
+function drawLines(natRows) {
+  if (!state.linesInit) { topForeign(natRows); state.linesInit = true; }
+  const c = colors(), el = chart('cLines'), idx = state.lineScale === 'index', log = state.lineScale === 'log';
+  const byN = new Map(natRows.map(r => [r.n, r]));
+  const picked = [...state.lines.entries()];
+  document.getElementById('lineNatList').innerHTML = NATS.map((x, n) => state.lines.has(n) ? '' : `<option value="${esc(x)}">`).join('');
+  document.getElementById('lineAdd').disabled = state.lines.size >= LINE_MAX;
+  const chips = document.getElementById('lineChips');
+  chips.innerHTML = picked.map(([n, slot]) => `<span class="chip"><span class="dot" style="background:${lineColor(slot)}"></span>${esc(NATS[n])}` +
+    `${byN.has(n) ? '' : ' <span class="sup">(hidden)</span>'}<button data-n="${n}" title="Remove">×</button></span>`).join('');
+  chips.querySelectorAll('button').forEach(b => b.onclick = () => toggleLine(+b.dataset.n));
+  const series = picked.filter(([n]) => byN.has(n)).map(([n, slot]) => {
+    const r = byN.get(n), base = r.years[0];
+    // a log axis cannot show 0, so those years are left as gaps
+    const data = r.years.map(v => idx ? (base > 0 ? 100 * v / base : null) : log && v <= 0 ? null : v);
+    return { name: NATS[n], type: 'line', data, n, sups: r.sups, raw: r.years,
+      lineStyle: { width: 2, color: lineColor(slot) }, itemStyle: { color: lineColor(slot), borderColor: c.surface, borderWidth: 2 },
+      symbol: 'circle', symbolSize: 8, emphasis: { focus: 'series' },
+      endLabel: { show: picked.length <= 4, color: c.ink2, fontSize: 11, formatter: p => p.seriesName } };
+  });
+  if (!series.length) {
+    el.setOption({ title: { text: 'Tick nationalities in the table below, or add one above, to draw them here', left: 'center', top: 'middle',
+      textStyle: { color: c.muted, fontSize: 13, fontWeight: 400 } }, series: [] }, { notMerge: true });
+    return;
+  }
+  el.setOption({
+    animation: false,
+    grid: { left: 8, right: picked.length <= 4 ? 120 : 24, top: 16, bottom: 8, containLabel: true },
+    tooltip: { ...tip(c), trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: c.axis } },
+      formatter: ps => {
+        const y = ps[0].dataIndex;
+        let h = `<div style="font-weight:600;margin-bottom:4px">${Y[y]} · ${esc(scopeLabel())}</div>`;
+        for (const p of [...ps].sort((a, b) => (b.value ?? -1) - (a.value ?? -1))) {
+          const sr = series[p.seriesIndex];
+          h += `<div>${p.marker}${esc(p.seriesName)}: <b>${fmt(sr.raw[y])}</b>` +
+            (idx ? ` <span style="color:${c.muted}">${p.value == null ? 'no ' + Y[0] + ' figure' : 'index ' + Math.round(p.value)}</span>` : '') + supNote(sr.sups[y]) + '</div>';
+        }
+        return h;
+      } },
+    xAxis: { type: 'category', data: Y.map(String), boundaryGap: false, axisTick: { show: false },
+      axisLine: { lineStyle: { color: c.axis } }, axisLabel: { color: c.ink2 } },
+    yAxis: { type: log ? 'log' : 'value', logBase: 10, min: log ? 1 : null, axisLabel: { color: c.muted, formatter: v => nf.format(v) }, splitLine: { lineStyle: { color: c.grid } } },
+    series: series.map((sr, i) => i === 0 && state.year != null ? { ...sr,
+      markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: c.axis, width: 1 }, data: [{ xAxis: String(Y[state.year]) }] } } : sr)
+      .concat(idx ? [{ type: 'line', data: [], markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: c.axis, type: 'dashed' }, data: [{ yAxis: 100 }] } }] : []),
+  }, { notMerge: true });
+}
+
+function drawOffTable(offs) {
+  const cols = [{ h: 'Offence' }, { h: 'Group' }, ...yearCols(), { h: state.year == null ? 'Total' : 'Selected', num: true },
+    { h: `${Y[0]}→${Y[NY - 1]}`, num: true, title: `Change from ${Y[0]} to ${Y[NY - 1]}` }];
+  const rows = offs.filter(r => r.years.some(v => v > 0));
+  document.getElementById('tOffTitle').textContent = `Detailed offences · ${state.nat != null ? NATS[state.nat] : 'all nationalities shown'}`;
+  table('tOffs', cols, rows.map(r => {
+    const ch = change(r.years[0], r.years[NY - 1]);
+    return { r,
+      cells: [esc(offName(r.g, r.o)), `<span class="dot" style="background:${groupColor(r.g)}"></span>${esc(gName(r.g))}`,
+        ...r.years.map(v => cellNum(v, 0)), cellNum(r.value, r.sup), fmtChange(ch)],
+      s: [offName(r.g, r.o), gName(r.g), ...r.years, r.value, ch] };
+  }), { barCol: NY + 2, onClick: x => setOffence(x.r.g, x.r.o), selected: x => x.r.g === state.group && x.r.o === state.offence });
+  lastOffRows = rows;
+}
+
+function csv(name, head, rows) {
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const text = [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const r1 = v => Math.round(v * 10) / 10;
+document.getElementById('csvNats').onclick = () => csv(`nationalities-${scopeLabel().replace(/\W+/g, '-')}.csv`,
+  ['Nationality', ...Y, 'Suppressed cells', 'Scope', 'Suppressed counted as'],
+  lastNatRows.map(r => [NATS[r.n], ...r.years.map(r1), r.sups.reduce((a, b) => a + b, 0), scopeLabel(), state.supp === 'est' ? 'spread total' : state.supp]));
+document.getElementById('csvOffs').onclick = () => csv('offences.csv',
+  ['Offence', 'Group', ...Y, 'Nationality', 'Suppressed counted as'],
+  lastOffRows.map(r => [offName(r.g, r.o), gName(r.g), ...r.years.map(r1), state.nat != null ? NATS[state.nat] : 'All shown', state.supp === 'est' ? 'spread total' : state.supp]));
+
+// ----------------------------------------------------------------- tiles ---
+function drawKpis(natRows) {
+  const ys = yearsInScope();
+  const pub = ys.map(y => publishedTotal(y)), pubTot = pub.every(v => v != null) ? pub.reduce((a, b) => a + b, 0) : null;
+  const kind = [0, 0, 0];
+  // tiles ignore the hide switches so the split always adds up
+  for (let n = 0; n < NATS.length; n++) for (const y of ys) kind[kindOf(n)] += natYear(n, y)[0];
+  const sum = kind[0] + kind[1] + kind[2], base = pubTot || sum;
+  const prevY = state.year != null && state.year > 0 ? state.year - 1 : null;
+  const vsPrev = (cur, prev) => !prev ? '' : Math.round(cur) === Math.round(prev) ? `same as ${Y[prevY]}`
+    : `${cur > prev ? '▲' : '▼'} ${pf.format(Math.abs(cur - prev) / prev)} on ${Y[prevY]}`;
+  const kindPrev = k => { if (prevY == null) return 0; let v = 0; for (let n = 0; n < NATS.length; n++) if (kindOf(n) === k) v += natYear(n, prevY)[0]; return v; };
+  let supCells = 0;
+  for (let n = 0; n < NATS.length; n++) for (const y of ys) supCells += natYear(n, y)[1];
+  const foreign = natRows.filter(r => kindOf(r.n) === KIND_FOREIGN);
+  const topF = foreign[0];
+  const listed = new Set(); for (const y of ys) DATA.A[y].forEach((r, n) => { if (r && kindOf(n) === KIND_FOREIGN && natYear(n, y)[0] + natYear(n, y)[1] > 0) listed.add(n); });
+  const tiles = [
+    ['Conviction occasions', pubTot != null ? fmt(pubTot) : fmt(sum), `${scopeLabel()} · ${yearLabel()} · published total` + (prevY != null && pubTot != null ? ` · ${vsPrev(pubTot, publishedTotal(prevY))}` : '')],
+    ['United Kingdom', fmt(kind[0]), `${pf.format(kind[0] / (base || 1))} of occasions` + (prevY != null ? ` · ${vsPrev(kind[0], kindPrev(0))}` : '')],
+    ['Foreign nationals', fmt(kind[1]), `${pf.format(kind[1] / (base || 1))} of occasions` + (prevY != null ? ` · ${vsPrev(kind[1], kindPrev(1))}` : '')],
+    ['Unknown & Other', fmt(kind[2]), `${pf.format(kind[2] / (base || 1))} · nationality not recorded or non-standard`],
+    ['Foreign nationalities', nf.format(listed.size), 'with any occasions in scope'],
+    ['Largest foreign nationality', topF ? esc(NATS[topF.n]) : '–', topF ? `${fmt(topF.value)} · ${pf.format(topF.shareForeign || 0)} of foreign nationals` : ''],
+    ['Suppressed [c] cells', nf.format(supCells), pubTot != null ? `${fmt(Math.max(0, pubTot - sum))} occasions not shown by nationality` : 'counted ' + (state.supp === 'est' ? 'by spreading totals' : 'as ' + state.supp)],
+  ];
+  if (state.nat != null) {
+    const v = ys.reduce((a, y) => a + natYear(state.nat, y)[0], 0), prev = prevY != null ? natYear(state.nat, prevY)[0] : 0;
+    tiles.splice(1, 0, [esc(NATS[state.nat]), fmt(v), `${pf.format(v / (base || 1))} of all occasions` + (prevY != null ? ` · ${vsPrev(v, prev)}` : '')]);
+  }
+  document.getElementById('kpis').innerHTML = tiles.map(([k, v, d]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+}
+
+// --------------------------------------------------------------- refresh ---
+function refresh() {
+  press('years', 'y', state.year == null ? '' : String(state.year));
+  press('supp', 's', state.supp);
+  press('trendBy', 'v', state.trendBy);
+  press('offAll', 'a', state.offAll ? '1' : '0');
+  press('lineScale', 'l', state.lineScale);
+  const natUK = document.getElementById('natUK');
+  natUK.checked = state.natChartUK && !state.hideUK; natUK.disabled = state.hideUK;
+  drawChips();
+  const natRows = natTotalsAll();
+  const offs = offenceRows();
+  drawKpis(natRows);
+  drawTrend();
+  drawNats(natRows);
+  drawGroups();
+  drawOffences(offs);
+  drawHeat(natRows);
+  drawLines(natRows);
+  drawNatTable(natRows);
+  drawOffTable(offs);
+}
+refresh();
+</script>
+</body>
+</html>
